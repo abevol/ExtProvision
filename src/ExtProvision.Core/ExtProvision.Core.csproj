@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ExtProvision.Core</AssemblyName>
+    <RootNamespace>ExtProvision.Core</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>ExtProvision</Authors>
+    <Description>Core policy, registry, package parsing, transaction rollback, and CLI engine for ExtProvision.</Description>
+  </PropertyGroup>
+
+</Project>

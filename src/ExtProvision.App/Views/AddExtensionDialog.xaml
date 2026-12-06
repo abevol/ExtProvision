@@ -1,0 +1,89 @@
+<Window x:Class="ExtProvision.App.Views.AddExtensionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="添加预装扩展"
+        Width="640"
+        Height="560"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        DragOver="Window_DragOver"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ContentControl Grid.Row="0" Style="{StaticResource ShadowCardStyle}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock x:Name="TargetBrowserLabel" FontWeight="Bold" FontSize="15" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="支持粘贴商店 URL / 扩展 ID，或直接将本地 .crx / .xpi 安装包拖拽至此窗口。" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0" />
+            </StackPanel>
+        </ContentControl>
+
+        <ContentControl Grid.Row="1" Style="{StaticResource ShadowCardStyle}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="来源输入（商店详情页 URL、扩展 ID 或本地安装包）" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SourceInputBox" Grid.Column="0" VerticalContentAlignment="Center" />
+                    <Button Grid.Column="1" Content="解析商店/ID" Click="ParseStoreButton_Click" Margin="8,0,0,0" />
+                    <Button Grid.Column="2" Content="选择本地包..." Click="BrowsePackageButton_Click" Margin="6,0,0,0" />
+                </Grid>
+                <StackPanel x:Name="ManualGeckoPanel" Visibility="Collapsed" Margin="0,10,0,0">
+                    <TextBlock Text="AMO 在线查询失败或离线，请手动补充 Gecko ID（例如 uBlock0@raymondhill.net）：" Foreground="{StaticResource WarningBrush}" FontSize="12" Margin="0,0,0,4" />
+                    <TextBox x:Name="ManualGeckoBox" />
+                </StackPanel>
+            </StackPanel>
+        </ContentControl>
+
+        <ContentControl Grid.Row="2" Style="{StaticResource ShadowCardStyle}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="部署模式与作用域" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                <ComboBox x:Name="ModeComboBox" Padding="8,6" SelectionChanged="ModeComboBox_SelectionChanged">
+                    <ComboBoxItem Content="推荐预装（用户可随时卸载/禁用）" Tag="Recommended" IsSelected="True" />
+                    <ComboBoxItem Content="强制静默（防卸载，写入系统策略）" Tag="ForceInstalled" />
+                    <ComboBoxItem Content="本地离线包部署（托管包并生成策略，受托管/签名约束）" Tag="OfflinePackage" />
+                </ComboBox>
+                <CheckBox x:Name="SystemScopeCheckBox"
+                          Content="推荐预装写入系统级 HKLM（默认写入当前用户 HKCU，无需 UAC）"
+                          Checked="SystemScopeCheckBox_Changed"
+                          Unchecked="SystemScopeCheckBox_Changed"
+                          Margin="0,10,0,0"
+                          Foreground="{StaticResource TextSecondaryBrush}" />
+            </StackPanel>
+        </ContentControl>
+
+        <ContentControl Grid.Row="3" Style="{StaticResource ShadowCardStyle}">
+            <StackPanel>
+                <TextBlock Text="解析预览与合规提示" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                <TextBlock x:Name="ParseSummaryText" Text="尚未解析输入内容。" TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" />
+                <TextBlock x:Name="ParseHintText" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" FontSize="12" Margin="0,8,0,0" />
+            </StackPanel>
+        </ContentControl>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="取消" IsCancel="True" MinWidth="85" Margin="0,0,8,0" />
+            <Button x:Name="ConfirmButton" Style="{StaticResource PrimaryButton}" Click="ConfirmButton_Click" MinWidth="145">
+                <StackPanel Orientation="Horizontal">
+                    <ContentControl x:Name="ConfirmUacShield" ContentTemplate="{StaticResource UacShieldTemplate}" Visibility="Collapsed" />
+                    <TextBlock x:Name="ConfirmButtonLabel" Text="确认并写入配置" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</Window>

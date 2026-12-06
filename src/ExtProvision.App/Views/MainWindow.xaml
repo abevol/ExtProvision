@@ -1,0 +1,493 @@
+<Window x:Class="ExtProvision.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ExtProvision — Windows 浏览器预装扩展管理器"
+        Width="1220"
+        Height="780"
+        MinWidth="980"
+        MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        DragOver="Window_DragOver"
+        DragLeave="Window_DragLeave"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部现代化标题与环境状态卡片 -->
+        <ContentControl Grid.Row="0" Style="{StaticResource ShadowCardStyle}" Padding="16,13" Margin="0,0,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource PrimaryBrush}" Margin="0,0,12,0">
+                        <TextBlock Text="EP" Foreground="#FFFFFF" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="ExtProvision" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Windows 浏览器预装扩展与策略管控台" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 托管状态胶囊 -->
+                    <Border Background="{StaticResource PrimarySoftBrush}" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="16" Padding="11,5" Margin="0,0,8,0">
+                        <TextBlock Text="{Binding DeviceStatusSummary}" FontSize="12" FontWeight="SemiBold" Foreground="#1D4ED8" />
+                    </Border>
+
+                    <!-- 权限状态胶囊（取代常驻提权重启按钮） -->
+                    <Border Background="{StaticResource SubtleSurfaceBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="11,5" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding PrivilegeBadgeText}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+
+                    <Button Content="刷新环境" Command="{Binding RefreshCommand}" />
+                </StackPanel>
+            </Grid>
+        </ContentControl>
+
+        <!-- 主体左右卡片分栏 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧浏览器通道卡片列 -->
+            <ContentControl Grid.Column="0" Style="{StaticResource ShadowCardStyle}" Padding="12">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="浏览器通道" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextPrimaryBrush}" Margin="4,2,0,10" />
+
+                    <Button DockPanel.Dock="Bottom" Content="+ 添加便携版 / 自定义路径" Command="{Binding AddPortableBrowserCommand}" Margin="0,10,0,0" />
+
+                    <ListBox ItemsSource="{Binding Browsers}"
+                             SelectedItem="{Binding SelectedBrowser}"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,8" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="CardBd"
+                                                    Background="#F8FAFC"
+                                                    BorderBrush="#E2E8F0"
+                                                    BorderThickness="1"
+                                                    CornerRadius="9"
+                                                    Padding="10">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="CardBd" Property="Background" Value="#EFF6FF" />
+                                                    <Setter TargetName="CardBd" Property="BorderBrush" Value="#2563EB" />
+                                                </Trigger>
+                                                <MultiTrigger>
+                                                    <MultiTrigger.Conditions>
+                                                        <Condition Property="IsSelected" Value="False" />
+                                                        <Condition Property="IsMouseOver" Value="True" />
+                                                    </MultiTrigger.Conditions>
+                                                    <Setter TargetName="CardBd" Property="Background" Value="#F1F5F9" />
+                                                    <Setter TargetName="CardBd" Property="BorderBrush" Value="#CBD5E1" />
+                                                </MultiTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Width="34" Height="34" CornerRadius="8" Background="{Binding BrandBadgeBrush}" VerticalAlignment="Top" Margin="0,2,10,0">
+                                        <TextBlock Text="{Binding ShortBrandTag}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <WrapPanel Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding VersionLabel}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <Border Background="{Binding RunningBadgeBgBrush}" CornerRadius="10" Padding="7,2">
+                                                <TextBlock Text="{Binding RunningBadgeText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding RunningBadgeFgBrush}" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding InstallDirectory}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding InstallDirectory}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </ContentControl>
+
+            <!-- 右侧主工作区 -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 现代分段导航条 -->
+                <Border Grid.Row="0" Background="#E2E8F0" CornerRadius="10" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,12">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="{Binding ExtensionsTabHeader}" Style="{StaticResource SegmentTabRadioStyle}" IsChecked="{Binding IsExtensionsTabActive}" />
+                        <RadioButton Content="配置快照迁移" Style="{StaticResource SegmentTabRadioStyle}" IsChecked="{Binding IsSnapshotTabActive}" />
+                        <RadioButton Content="{Binding TransactionsTabHeader}" Style="{StaticResource SegmentTabRadioStyle}" IsChecked="{Binding IsTransactionsTabActive}" Margin="0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 视图 1: 扩展卡片列表 -->
+                <Grid Grid.Row="1" Visibility="{Binding IsExtensionsTabActive, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 进程运行状态卡片横幅 -->
+                    <Border Grid.Row="0" Background="{StaticResource WarningBgBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,10"
+                            Visibility="{Binding HasBrowserAlert, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="安全重启浏览器" Command="{Binding SafeRestartBrowserCommand}" Margin="10,0,0,0" />
+                            <TextBlock Text="{Binding BrowserAlertText}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold" FontSize="13" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 全局级策略冲突横幅（单扩展报错已下沉至对应扩展卡片内部） -->
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding GlobalAnomalies}" Visibility="{Binding HasGlobalAnomalies, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding BackgroundBrush}" BorderBrush="{Binding BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="{Binding BorderBrush}" CornerRadius="4" Padding="6,1" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding SeverityLabel}" FontSize="11" FontWeight="Bold" Foreground="{Binding ForegroundBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{Binding ForegroundBrush}" FontWeight="SemiBold" FontSize="13" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding RemediationHint}" Visibility="{Binding HasRemediationHint, Converter={StaticResource BoolToVis}}"
+                                                   TextWrapping="Wrap" Foreground="{Binding ForegroundBrush}" FontSize="12" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- 搜索与添加栏 -->
+                    <Grid Grid.Row="2" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox Grid.Column="0" Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="按扩展名称、ID 或部署模式筛选" />
+                        <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Click="OpenAddExtension_Click" Margin="10,0,0,0" Content="+ 添加扩展（支持拖入 .crx / .xpi）" />
+                    </Grid>
+
+                    <!-- 扩展卡片滚动区 -->
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <Grid>
+                            <!-- 空状态引导卡 -->
+                            <Border Background="{StaticResource CardSurfaceBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="32"
+                                    Visibility="{Binding ShowEmptyExtensionsHint, Converter={StaticResource BoolToVis}}" VerticalAlignment="Top">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="当前浏览器通道暂无已配置的预装扩展" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="点击右上角“添加扩展”，或直接将本地 .crx / .xpi 文件拖拽到窗口任意位置。" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 扩展卡片集合 -->
+                            <ItemsControl ItemsSource="{Binding Extensions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ContentControl Style="{StaticResource ShadowCardStyle}"
+                                                        BorderBrush="{Binding CardBorderBrush}"
+                                                        Padding="0"
+                                                        Margin="0,0,0,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="5" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- 左侧语义强调色条 -->
+                                                <Border Grid.Column="0" Background="{Binding CardLeftAccentBrush}" CornerRadius="9,0,0,9" Margin="1,1,0,1" />
+
+                                                <StackPanel Grid.Column="1" Margin="14,12">
+                                                    <!-- 卡片头部：标题 + 标签胶囊 + 快捷操作按钮 -->
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <StackPanel Grid.Column="0">
+                                                            <WrapPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+
+                                                                <Border Background="{Binding StatusBgBrush}" CornerRadius="10" Padding="8,2" Margin="0,0,6,0">
+                                                                    <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusFgBrush}" />
+                                                                </Border>
+
+                                                                <Border Background="{Binding ModeBgBrush}" CornerRadius="10" Padding="8,2" Margin="0,0,6,0">
+                                                                    <TextBlock Text="{Binding ModeLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding ModeFgBrush}" />
+                                                                </Border>
+
+                                                                <Border Background="#F1F5F9" CornerRadius="10" Padding="8,2" Margin="0,0,6,0">
+                                                                    <TextBlock Text="{Binding SourceLabel}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                </Border>
+
+                                                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="7,1">
+                                                                    <TextBlock Text="{Binding VersionLabel}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                </Border>
+                                                            </WrapPanel>
+
+                                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                                <TextBlock Text="{Binding ExtensionId}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                                                <Button Content="复制 ID"
+                                                                        Padding="6,1"
+                                                                        FontSize="11"
+                                                                        Margin="8,0,0,0"
+                                                                        Command="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.CopyExtensionIdCommand}"
+                                                                        CommandParameter="{Binding}" />
+                                                            </StackPanel>
+
+                                                            <TextBlock Text="{Binding LocationSummary}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding LocationSummary}" />
+                                                        </StackPanel>
+
+                                                        <!-- 卡片右上角操作区（按按钮级精准显示 UAC 盾牌） -->
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Visibility="{Binding CanMutate, Converter={StaticResource BoolToVis}}">
+                                                            <Button Margin="0,0,6,0"
+                                                                    Command="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.SwitchModeCardCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <ContentControl ContentTemplate="{StaticResource UacShieldTemplate}" Visibility="{Binding SwitchModeRequiresUac, Converter={StaticResource BoolToVis}}" />
+                                                                    <TextBlock Text="{Binding SwitchModeLabel}" />
+                                                                </StackPanel>
+                                                            </Button>
+
+                                                            <Button Margin="0,0,6,0"
+                                                                    Command="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.ToggleEnableCardCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <ContentControl ContentTemplate="{StaticResource UacShieldTemplate}" Visibility="{Binding ToggleEnableRequiresUac, Converter={StaticResource BoolToVis}}" />
+                                                                    <TextBlock Text="{Binding ToggleEnableLabel}" />
+                                                                </StackPanel>
+                                                            </Button>
+
+                                                            <Button Style="{StaticResource DangerSubtleButton}"
+                                                                    Command="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.DeleteExtensionCardCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <ContentControl ContentTemplate="{StaticResource UacShieldTemplate}" Visibility="{Binding DeleteRequiresUac, Converter={StaticResource BoolToVis}}" />
+                                                                    <TextBlock Text="删除" />
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <!-- 直接关联到出错扩展卡片的内联异常详情区 -->
+                                                    <ItemsControl ItemsSource="{Binding Anomalies}" Visibility="{Binding HasAnomalies, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="{Binding BackgroundBrush}" BorderBrush="{Binding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,4,0,0">
+                                                                    <StackPanel>
+                                                                        <WrapPanel>
+                                                                            <Border Background="{Binding BorderBrush}" CornerRadius="4" Padding="6,1" Margin="0,0,8,0">
+                                                                                <TextBlock Text="{Binding SeverityLabel}" FontSize="11" FontWeight="Bold" Foreground="{Binding ForegroundBrush}" />
+                                                                            </Border>
+                                                                            <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="11" Foreground="{Binding ForegroundBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{Binding ForegroundBrush}" />
+                                                                        </WrapPanel>
+                                                                        <TextBlock Text="{Binding RemediationHint}" Visibility="{Binding HasRemediationHint, Converter={StaticResource BoolToVis}}"
+                                                                                   TextWrapping="Wrap" FontSize="12" Foreground="{Binding ForegroundBrush}" Margin="0,4,0,0" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Grid>
+                                        </ContentControl>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- 视图 2: 配置快照迁移卡片流 -->
+                <Grid Grid.Row="1" Visibility="{Binding IsSnapshotTabActive, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <ContentControl Grid.Row="0" Style="{StaticResource ShadowCardStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <WrapPanel>
+                                <Button Content="导出环境快照 (.json / .zip)" Style="{StaticResource PrimaryButton}" Command="{Binding ExportSnapshotCommand}" Margin="0,0,8,0" />
+                                <Button Content="加载并预览快照..." Command="{Binding LoadSnapshotPreviewCommand}" Margin="0,0,12,0" />
+                                <TextBlock Text="应用模式：" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                                <ComboBox ItemsSource="{Binding AvailableApplyModes}" SelectedItem="{Binding SelectedApplyMode}" Width="115" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ApplySnapshotCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ContentControl ContentTemplate="{StaticResource UacShieldTemplate}" Visibility="{Binding ApplySnapshotRequiresUac, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="确认应用快照" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding LoadedSnapshotPath, StringFormat=当前加载快照：{0}}" Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </ContentControl>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <Grid>
+                            <Border Background="{StaticResource CardSurfaceBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="28"
+                                    Visibility="{Binding ShowEmptySnapshotHint, Converter={StaticResource BoolToVis}}" VerticalAlignment="Top">
+                                <TextBlock Text="请导出当前设备扩展快照，或加载 *.extprovision.json / *.extprovision.zip 预览变更差异。" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding SnapshotPreviewItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource CardSurfaceBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="14,10" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Background="{Binding DiffBgBrush}" CornerRadius="8" Padding="10,4" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding DiffLabel}" FontSize="12" FontWeight="Bold" Foreground="{Binding DiffFgBrush}" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1">
+                                                    <WrapPanel>
+                                                        <TextBlock Text="{Binding BrowserLabel}" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,0" />
+                                                        <TextBlock Text="{Binding ExtensionId}" FontFamily="Consolas" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                                                        <Border Background="#F1F5F9" CornerRadius="6" Padding="6,1">
+                                                            <TextBlock Text="{Binding ModeLabel}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <TextBlock Text="{Binding Reason}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- 视图 3: 事务与精准回滚卡片流 -->
+                <Grid Grid.Row="1" Visibility="{Binding IsTransactionsTabActive, Converter={StaticResource BoolToVis}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Grid>
+                            <Border Background="{StaticResource CardSurfaceBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="28"
+                                    Visibility="{Binding ShowEmptyTransactionsHint, Converter={StaticResource BoolToVis}}" VerticalAlignment="Top">
+                                <TextBlock Text="暂无变更事务记录。执行增删改后，此处将自动记录结构化 Undo Diff 以便精准回滚。" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Transactions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ContentControl Style="{StaticResource ShadowCardStyle}" Padding="14,11" Margin="0,0,0,9">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel>
+                                                    <WrapPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Summary}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,0" />
+                                                        <Border Background="{Binding StatusBgBrush}" CornerRadius="10" Padding="8,2">
+                                                            <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusFgBrush}" />
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <WrapPanel Margin="0,5,0,0">
+                                                        <TextBlock Text="{Binding LocalTimeText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,12,0" />
+                                                        <TextBlock Text="{Binding TransactionId, StringFormat=事务 #{0}}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,12,0" />
+                                                        <TextBlock Text="{Binding Actor, StringFormat=来源: {0}}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,12,0" />
+                                                        <TextBlock Text="{Binding OperationCountLabel}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="1"
+                                                        Style="{StaticResource DangerSubtleButton}"
+                                                        VerticalAlignment="Center"
+                                                        IsEnabled="{Binding CanRollback}"
+                                                        Command="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.RollbackCardCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ContentControl ContentTemplate="{StaticResource UacShieldTemplate}" Visibility="{Binding RollbackRequiresUac, Converter={StaticResource BoolToVis}}" />
+                                                        <TextBlock Text="一键回滚" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </ContentControl>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- 底部轻量状态条 -->
+        <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="4,10,0,0" />
+
+        <!-- 拖放 .crx / .xpi 高亮覆盖层 -->
+        <Border x:Name="DragOverlay"
+                Grid.RowSpan="3"
+                Background="#D9EFF6FF"
+                BorderBrush="{StaticResource PrimaryBrush}"
+                BorderThickness="2"
+                CornerRadius="12"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="释放以解析本地扩展安装包" FontSize="20" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="支持 .crx（CRX2/CRX3 公钥计算 ID）与 .xpi（Gecko ID 与签名检测）" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- 单次按需提权异步执行遮罩 -->
+        <Border Grid.RowSpan="3"
+                Background="#99F8FAFC"
+                CornerRadius="12"
+                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+            <ContentControl Style="{StaticResource ShadowCardStyle}" Padding="24,16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{Binding BusyMessage}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+            </ContentControl>
+        </Border>
+    </Grid>
+</Window>

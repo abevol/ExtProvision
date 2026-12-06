@@ -1,0 +1,21 @@
+# .NET / Visual Studio / Windows build artifacts
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+*.log
+*.tmp
+*.bak
+publish/
+artifacts/
+Thumbs.db
+Desktop.ini
